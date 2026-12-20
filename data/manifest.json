@@ -1,0 +1,12 @@
+{
+  "id": "obs-stream-audio",
+  "name": "obs-stream-audio",
+  "display_name": "Stream Audio Suite",
+  "version": "1.0.0",
+  "author": "Plexus Forge (MarekCodex)",
+  "os_arch": "windows-x64",
+  "description": "Lightweight set-and-forget native OBS Studio audio filter suite: Vocal Clarity, Voice Chat, Media & Alerts, Game Audio, and Music Bed.",
+  "long_description": "Five clean, stock-OBS-feeling audio filters in one standalone plugin aligned to a 5-tier loudness hierarchy: Vocal Clarity (-5.0 dB default, pre-denoiser HPF, lazy zero-alloc DeepFilterNet3, Voice Tone EQ, LUFS auto-leveling), Voice Chat (-10.0 dB default, pure DSP multi-speaker K-weighted leveler, headset cleanup EQ, anti-scream compressor), Media & Alerts (-10.0 dB default, sub-30 Hz rumble cut, short-burst K-weighted auto-leveler, fast anti-blast compressor for alerts/TTS/videos), Game Audio (-15.0 dB default, stereo-linked noise-floor-gated upward compression, smooth peak tamer, fast-recovery 3 ms lookahead limiter), and Music Bed (-25.0 dB default, pre-EQ song leveling, mono-safe Mid/Side vocal pocket).",
+  "has_banner": false,
+  "has_icon": false
+}
