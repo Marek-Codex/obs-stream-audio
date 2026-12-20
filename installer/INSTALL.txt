@@ -1,0 +1,33 @@
+OBS Stream Audio Suite - Portable ZIP Install Guide (Windows x64 / OBS Studio 33+)
+Built by Plexus Forge (MarekCodex) | MIT License (see LICENSE)
+=====================================================================================
+
+Manual Install (3 steps)
+------------------------
+1. Close OBS Studio completely.
+2. Copy the "obs-stream-audio" folder from this ZIP into:
+     C:\ProgramData\obs-studio\plugins\
+3. Reopen OBS Studio.
+
+Final layout should look like:
+  C:\ProgramData\obs-studio\plugins\obs-stream-audio\obs-stream-audio.dll
+  C:\ProgramData\obs-studio\plugins\obs-stream-audio\data\manifest.json
+
+Open any audio source's Filters -> '+' menu. You will see:
+  - Vocal Clarity   (default -5.0 dB ceiling)
+  - Voice Chat      (default -10.0 dB ceiling)
+  - Media & Alerts  (default -10.0 dB ceiling)
+  - Game Audio      (default -15.0 dB ceiling)
+  - Music Bed       (default -25.0 dB ceiling)
+
+Manual Uninstall
+----------------
+1. Close OBS Studio completely.
+2. Delete: C:\ProgramData\obs-studio\plugins\obs-stream-audio
+
+Links
+-----
+  GitHub: https://github.com/Marek-Codex/obs-stream-audio
+  Hub:    https://marekcodex.tv
+  Twitch: https://twitch.tv/marekcodex
+  Ko-fi:  https://ko-fi.com/marekcodex

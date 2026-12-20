@@ -1,0 +1,167 @@
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
+
+#define MyAppName "OBS Stream Audio Suite"
+#define MyAppPublisher "Plexus Forge (MarekCodex)"
+#define MyAppURL "https://marekcodex.tv"
+#define MyAppSupportURL "https://github.com/Marek-Codex/obs-stream-audio/issues"
+#define MyAppUpdatesURL "https://github.com/Marek-Codex/obs-stream-audio/releases"
+#define MyAppId "{{A7C4F91B-3E2D-4C8A-9B61-5D1E8F2A7C03}"
+#define MyPluginDirName "obs-stream-audio"
+
+[Setup]
+AppId={#MyAppId}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL={#MyAppURL}
+AppSupportURL={#MyAppSupportURL}
+AppUpdatesURL={#MyAppUpdatesURL}
+LicenseFile=..\LICENSE
+DefaultDirName={commonappdata}\obs-studio\plugins\{#MyPluginDirName}
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+; Keep ProgramData\obs-studio\plugins\obs-stream-audio\ completely clean (DLL + data only).
+UninstallFilesDir={autopf}\{#MyAppName}
+UninstallDisplayName={#MyAppName}
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=admin
+WizardStyle=modern
+Compression=lzma2/ultra64
+SolidCompression=yes
+OutputDir=..\dist
+OutputBaseFilename=obs-stream-audio-{#MyAppVersion}-windows-x64-installer
+
+[Files]
+Source: "..\dist\stage\obs-stream-audio\obs-stream-audio.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\dist\stage\obs-stream-audio\data\manifest.json"; DestDir: "{app}\data"; Flags: ignoreversion
+Source: "..\dist\stage\README.md"; DestDir: "{autopf}\{#MyAppName}"; Flags: ignoreversion
+Source: "..\dist\stage\LICENSE"; DestDir: "{autopf}\{#MyAppName}"; Flags: ignoreversion
+
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}"
+Type: filesandordirs; Name: "{autopf}\{#MyAppName}"
+
+[Code]
+function IsObsRunning(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(
+    ExpandConstant('{cmd}'),
+    '/C tasklist /FI "IMAGENAME eq obs64.exe" 2>nul | find /I "obs64.exe" >nul',
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) and (ResultCode = 0);
+end;
+
+function WaitForObsClosed(ActionText: String; IsSilent: Boolean): Boolean;
+begin
+  while IsObsRunning() do
+  begin
+    if IsSilent then
+    begin
+      Result := False;
+      Exit;
+    end;
+    if MsgBox(
+      'OBS Studio is currently running.' + #13#10 + #13#10 +
+      'Please close OBS Studio and click Retry to continue ' + ActionText + ', or Cancel to exit.',
+      mbError,
+      MB_RETRYCANCEL
+    ) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+  Result := True;
+end;
+
+function InitializeSetup(): Boolean;
+var
+  ExistingVer: String;
+  ManualDll: String;
+  UninstallKey: String;
+  ObsDetected: Boolean;
+begin
+  Result := WaitForObsClosed('installing', WizardSilent());
+  if not Result then
+    Exit;
+
+  UninstallKey := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A7C4F91B-3E2D-4C8A-9B61-5D1E8F2A7C03}_is1';
+  ManualDll := ExpandConstant('{commonappdata}\obs-studio\plugins\{#MyPluginDirName}\obs-stream-audio.dll');
+
+  if RegQueryStringValue(HKLM, UninstallKey, 'DisplayVersion', ExistingVer) then
+  begin
+    if not WizardSilent() then
+    begin
+      if ExistingVer = '{#MyAppVersion}' then
+      begin
+        if MsgBox(
+          '{#MyAppName} v{#MyAppVersion} is already installed.' + #13#10 + #13#10 +
+          'Do you want to repair/reinstall it?',
+          mbConfirmation,
+          MB_YESNO
+        ) = IDNO then
+        begin
+          Result := False;
+          Exit;
+        end;
+      end
+      else
+      begin
+        if MsgBox(
+          '{#MyAppName} v' + ExistingVer + ' is currently installed.' + #13#10 + #13#10 +
+          'Do you want to upgrade/replace it with v{#MyAppVersion}?',
+          mbConfirmation,
+          MB_YESNO
+        ) = IDNO then
+        begin
+          Result := False;
+          Exit;
+        end;
+      end;
+    end;
+  end
+  else if FileExists(ManualDll) and (not WizardSilent()) then
+  begin
+    if MsgBox(
+      'An existing manual installation of Stream Audio Suite was detected in ProgramData.' + #13#10 + #13#10 +
+      'Continue to upgrade it to a managed v{#MyAppVersion} installation?',
+      mbConfirmation,
+      MB_YESNO
+    ) = IDNO then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  ObsDetected := DirExists(ExpandConstant('{commonappdata}\obs-studio')) or
+                 FileExists(ExpandConstant('{commonpf64}\obs-studio\bin\64bit\obs64.exe'));
+  if (not ObsDetected) and (not WizardSilent()) then
+  begin
+    if MsgBox(
+      'OBS Studio was not detected in its standard Windows location.' + #13#10 + #13#10 +
+      'Continue installing into C:\ProgramData\obs-studio\plugins\ anyway?',
+      mbConfirmation,
+      MB_YESNO
+    ) = IDNO then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  Result := True;
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := WaitForObsClosed('uninstalling', UninstallSilent());
+end;
