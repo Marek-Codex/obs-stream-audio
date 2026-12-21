@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "obs-stream-audio"
-version = "1.0.1"
+version = "1.0.2"
 dependencies = [
  "dfn3_rs",
 ]

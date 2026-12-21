@@ -2,7 +2,7 @@
   "id": "obs-stream-audio",
   "name": "obs-stream-audio",
   "display_name": "Stream Audio Suite",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "Plexus Forge (MarekCodex)",
   "os_arch": "windows-x64",
   "description": "Lightweight set-and-forget native OBS Studio audio filter suite: Vocal Clarity, Voice Chat, Media & Alerts, Game Audio, and Music Bed.",

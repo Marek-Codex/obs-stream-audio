@@ -71,14 +71,14 @@ Controls: `Target Level dB`, `Vocal Space %`, `Music Style` (`Natural`, `Warm`, 
 ## Installation
 
 ### Option A: Windows Installer (Recommended)
-1. Download **`obs-stream-audio-1.0.1-windows-x64-installer.exe`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
+1. Download **`obs-stream-audio-1.0.2-windows-x64-installer.exe`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
 2. Close OBS Studio and run the installer.
    - Checks if OBS is still running before touching files.
    - Detects existing standalone `obs-vocal-clarity` / `obs-music-bed` installs and safely migrates them (all saved scene filter IDs & settings stay intact).
    - Registers cleanly in Windows **Installed Apps** for easy uninstall (keeping OBS's plugin folder clean with only the DLL and manifest).
 
 ### Option B: Portable ZIP
-1. Download **`obs-stream-audio-1.0.1-windows-x64.zip`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
+1. Download **`obs-stream-audio-1.0.2-windows-x64.zip`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
 2. Close OBS Studio.
 3. Extract and copy the `obs-stream-audio` folder into `C:\ProgramData\obs-studio\plugins\`.
 4. Reopen OBS Studio — all 5 filters appear individually in any audio source's **Filters → `+`** menu.

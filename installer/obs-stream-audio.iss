@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.1"
+  #define MyAppVersion "1.0.2"
 #endif
 
 #define MyAppName "OBS Stream Audio Suite"
@@ -181,19 +181,63 @@ begin
   Result := True;
 end;
 
+procedure RestoreStandaloneBackups();
+var
+  VcDir, MbDir, VcBak, MbBak: String;
+begin
+  VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
+  MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
+  VcBak := VcDir + '.__migrating_bak';
+  MbBak := MbDir + '.__migrating_bak';
+  if DirExists(VcBak) and (not DirExists(VcDir)) then
+    RenameFile(VcBak, VcDir);
+  if DirExists(MbBak) and (not DirExists(MbDir)) then
+    RenameFile(MbBak, MbDir);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
-  VcDir: String;
-  MbDir: String;
+  VcDir, MbDir, VcBak, MbBak: String;
 begin
+  VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
+  MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
+  VcBak := VcDir + '.__migrating_bak';
+  MbBak := MbDir + '.__migrating_bak';
+
   if CurStep = ssInstall then
   begin
-    VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
-    MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
     if DirExists(VcDir) then
-      DelTree(VcDir, True, True, True);
+    begin
+      if DirExists(VcBak) then DelTree(VcBak, True, True, True);
+      RenameFile(VcDir, VcBak);
+    end;
     if DirExists(MbDir) then
-      DelTree(MbDir, True, True, True);
+    begin
+      if DirExists(MbBak) then DelTree(MbBak, True, True, True);
+      RenameFile(MbDir, MbBak);
+    end;
+  end
+  else if CurStep = ssPostInstall then
+  begin
+    if FileExists(ExpandConstant('{app}\obs-stream-audio.dll')) and
+       FileExists(ExpandConstant('{app}\data\manifest.json')) then
+    begin
+      if DirExists(VcBak) then DelTree(VcBak, True, True, True);
+      if DirExists(MbBak) then DelTree(MbBak, True, True, True);
+    end
+    else
+    begin
+      RestoreStandaloneBackups();
+    end;
+  end;
+end;
+
+procedure DeinitializeSetup();
+begin
+  if not (FileExists(ExpandConstant('{app}\obs-stream-audio.dll')) and
+          FileExists(ExpandConstant('{app}\data\manifest.json'))) then
+  begin
+    RestoreStandaloneBackups();
   end;
 end;
 

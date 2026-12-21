@@ -2,6 +2,12 @@
 
 All notable changes to **OBS Stream Audio Suite** are documented in this file.
 
+## [1.0.2] — 2026-12-21
+
+### Fixed
+- **Recoverable standalone migration (`install.ps1`):** Verified non-empty source DLL/manifest and SHA-256 hash before moving files into place, staged existing `obs-vocal-clarity` / `obs-music-bed` folders to `.__migrating_bak`, and only deleted backups after installation verification succeeded (restoring them automatically on any failure).
+- **Recoverable standalone migration (Inno Setup):** Renamed standalone folders to `.__migrating_bak` during `ssInstall`, deleted them only after verifying the installed Suite DLL/manifest in `ssPostInstall`, and restored them in `DeinitializeSetup()` if installation failed or aborted.
+
 ## [1.0.1] — 2026-12-21
 
 ### Fixed
