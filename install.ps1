@@ -42,14 +42,28 @@ try {
 
     $PluginsRoot = "C:\ProgramData\obs-studio\plugins"
     $PluginDir = Join-Path $PluginsRoot "obs-stream-audio"
-    $DataDir = Join-Path $PluginDir "data"
+    $StagingDir = Join-Path $PluginsRoot "obs-stream-audio.__staging_new"
+    $PrevSuiteBak = Join-Path $PluginsRoot "obs-stream-audio.__prev_bak"
     $DestDll = Join-Path $PluginDir "obs-stream-audio.dll"
-    $DestManifest = Join-Path $DataDir "manifest.json"
-    $TmpDll = "$DestDll.tmp"
-    $TmpManifest = "$DestManifest.tmp"
+    $DestManifest = Join-Path $PluginDir "data\manifest.json"
 
     $StagedBackups = @()
+    $PrevSuiteMoved = $false
+    $NewSuitePlaced = $false
     try {
+        if (Test-Path $StagingDir) { Remove-Item -Path $StagingDir -Recurse -Force }
+        New-Item -ItemType Directory -Path (Join-Path $StagingDir "data") -Force | Out-Null
+        $StageDll = Join-Path $StagingDir "obs-stream-audio.dll"
+        $StageManifest = Join-Path $StagingDir "data\manifest.json"
+        Copy-Item -Path $SourceDll -Destination $StageDll -Force
+        Copy-Item -Path $SourceManifest -Destination $StageManifest -Force
+        if ((Get-FileHash -Path $StageDll -Algorithm SHA256).Hash -ne $ExpectedHash) {
+            throw "SHA-256 verification failed for staged obs-stream-audio.dll"
+        }
+        if ((Get-Item $StageManifest).Length -le 0) {
+            throw "Staged manifest.json is empty"
+        }
+
         foreach ($old in @("obs-vocal-clarity", "obs-music-bed")) {
             $oldDir = Join-Path $PluginsRoot $old
             if (Test-Path $oldDir) {
@@ -63,19 +77,25 @@ try {
             }
         }
 
-        New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
-        Copy-Item -Path $SourceDll -Destination $TmpDll -Force
-        Copy-Item -Path $SourceManifest -Destination $TmpManifest -Force
-        if ((Get-FileHash -Path $TmpDll -Algorithm SHA256).Hash -ne $ExpectedHash) {
-            throw "SHA-256 verification failed for staged obs-stream-audio.dll"
+        if (Test-Path $PluginDir) {
+            if (Test-Path $PrevSuiteBak) { Remove-Item -Path $PrevSuiteBak -Recurse -Force }
+            Move-Item -Path $PluginDir -Destination $PrevSuiteBak -Force
+            $PrevSuiteMoved = $true
         }
 
-        Move-Item -Path $TmpDll -Destination $DestDll -Force
-        Move-Item -Path $TmpManifest -Destination $DestManifest -Force
+        Move-Item -Path $StagingDir -Destination $PluginDir -Force
+        $NewSuitePlaced = $true
+
         if (-not (Test-Path $DestDll) -or -not (Test-Path $DestManifest)) {
             throw "Installed obs-stream-audio files could not be verified"
         }
+        if ((Get-FileHash -Path $DestDll -Algorithm SHA256).Hash -ne $ExpectedHash) {
+            throw "SHA-256 verification failed after directory swap"
+        }
 
+        if ($PrevSuiteMoved -and (Test-Path $PrevSuiteBak)) {
+            Remove-Item -Path $PrevSuiteBak -Recurse -Force
+        }
         foreach ($b in $StagedBackups) {
             if (Test-Path $b.Bak) {
                 Remove-Item -Path $b.Bak -Recurse -Force
@@ -83,17 +103,26 @@ try {
             Write-Host "Migrated standalone $($b.Name) -> obs-stream-audio (all scene filter IDs & settings preserved)." -ForegroundColor Yellow
         }
     } catch {
-        Remove-Item -Path $TmpDll, $TmpManifest -Force -ErrorAction SilentlyContinue
+        if ($NewSuitePlaced -and (Test-Path $PluginDir)) {
+            Remove-Item -Path $PluginDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        if ($PrevSuiteMoved -and (Test-Path $PrevSuiteBak) -and -not (Test-Path $PluginDir)) {
+            Move-Item -Path $PrevSuiteBak -Destination $PluginDir -Force -ErrorAction SilentlyContinue
+            Write-Host "Restored previous obs-stream-audio directory after failed upgrade." -ForegroundColor Yellow
+        }
+        if (Test-Path $StagingDir) {
+            Remove-Item -Path $StagingDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
         foreach ($b in $StagedBackups) {
             if ((Test-Path $b.Bak) -and -not (Test-Path $b.Orig)) {
-                Move-Item -Path $b.Bak -Destination $b.Orig -Force
+                Move-Item -Path $b.Bak -Destination $b.Orig -Force -ErrorAction SilentlyContinue
                 Write-Host "Restored standalone $($b.Name) after failed install." -ForegroundColor Yellow
             }
         }
         throw
     }
 
-    Write-Host "Installed Stream Audio Suite v1.0.2 to:" -ForegroundColor Green
+    Write-Host "Installed Stream Audio Suite v1.0.3 to:" -ForegroundColor Green
     Write-Host "  DLL:      $DestDll"
     Write-Host "  Manifest: $DestManifest"
     Write-Host "Restart OBS Studio. Your '+' Audio Filters menu will now show:" -ForegroundColor Yellow

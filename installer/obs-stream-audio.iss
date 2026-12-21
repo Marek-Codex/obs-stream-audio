@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.2"
+  #define MyAppVersion "1.0.3"
 #endif
 
 #define MyAppName "OBS Stream Audio Suite"
@@ -184,20 +184,30 @@ end;
 procedure RestoreStandaloneBackups();
 var
   VcDir, MbDir, VcBak, MbBak: String;
+  VcRestored, MbRestored: Boolean;
 begin
   VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
   MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
   VcBak := VcDir + '.__migrating_bak';
   MbBak := MbDir + '.__migrating_bak';
   if DirExists(VcBak) and (not DirExists(VcDir)) then
-    RenameFile(VcBak, VcDir);
+  begin
+    VcRestored := RenameFile(VcBak, VcDir);
+    if (not VcRestored) and (not WizardSilent()) then
+      MsgBox('Could not restore standalone obs-vocal-clarity backup from ' + VcBak + '.', mbError, MB_OK);
+  end;
   if DirExists(MbBak) and (not DirExists(MbDir)) then
-    RenameFile(MbBak, MbDir);
+  begin
+    MbRestored := RenameFile(MbBak, MbDir);
+    if (not MbRestored) and (not WizardSilent()) then
+      MsgBox('Could not restore standalone obs-music-bed backup from ' + MbBak + '.', mbError, MB_OK);
+  end;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   VcDir, MbDir, VcBak, MbBak: String;
+  VcMoved, MbMoved: Boolean;
 begin
   VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
   MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
@@ -206,15 +216,24 @@ begin
 
   if CurStep = ssInstall then
   begin
+    VcMoved := True;
+    MbMoved := True;
     if DirExists(VcDir) then
     begin
       if DirExists(VcBak) then DelTree(VcBak, True, True, True);
-      RenameFile(VcDir, VcBak);
+      VcMoved := RenameFile(VcDir, VcBak);
+      if not VcMoved then
+        RaiseException('Failed to back up existing standalone obs-vocal-clarity directory: ' + VcDir);
     end;
     if DirExists(MbDir) then
     begin
       if DirExists(MbBak) then DelTree(MbBak, True, True, True);
-      RenameFile(MbDir, MbBak);
+      MbMoved := RenameFile(MbDir, MbBak);
+      if not MbMoved then
+      begin
+        RestoreStandaloneBackups();
+        RaiseException('Failed to back up existing standalone obs-music-bed directory: ' + MbDir);
+      end;
     end;
   end
   else if CurStep = ssPostInstall then

@@ -2,6 +2,12 @@
 
 All notable changes to **OBS Stream Audio Suite** are documented in this file.
 
+## [1.0.3] — 2026-12-21
+
+### Fixed
+- **Atomic whole-directory swap (`install.ps1`):** Staged the complete new `obs-stream-audio` directory (`obs-stream-audio.dll` + `data\manifest.json`), verified SHA-256 before moving anything, backed up the previous Suite directory to `.__prev_bak`, and performed a single atomic directory swap — rolling back both the previous Suite install and any standalone plugin folders on failure so competing DLLs can never coexist.
+- **Checked `RenameFile` results (Inno Setup):** Verified `RenameFile()` return values during standalone migration and rollback, surfacing clear errors if a rename fails.
+
 ## [1.0.2] — 2026-12-21
 
 ### Fixed
