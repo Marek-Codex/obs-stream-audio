@@ -387,8 +387,11 @@ impl MusicBedProcessor {
         self.leveler
             .process_auto_level(channels, params.target_level_db, params.auto_level);
 
+        let frames = channels[0].len();
         let target_space = sanitize(params.vocal_space).clamp(0.0, 1.0);
-        self.smoothed_space += (target_space - self.smoothed_space) * 0.35;
+        let dt = (frames as f32) / (self.sample_rate.max(1) as f32);
+        let alpha = (1.0 - (-dt / 0.030_f32).exp()).clamp(0.0, 1.0);
+        self.smoothed_space += (target_space - self.smoothed_space) * alpha;
         if (target_space - self.smoothed_space).abs() < 0.001 {
             self.smoothed_space = target_space;
         }
@@ -775,5 +778,37 @@ mod tests {
             elapsed.as_millis() < 5,
             "real-time factor too high: {elapsed:?}"
         );
+    }
+
+    #[test]
+    fn vocal_space_smoothing_is_invariant_to_buffer_size() {
+        let sr = 48_000;
+        let run = |block: usize, blocks: usize| {
+            let mut proc = MusicBedProcessor::new(sr, 2);
+            let mut p = MusicBedParams {
+                vocal_space: 0.0,
+                ..Default::default()
+            };
+            let mut l = vec![0.0_f32; block];
+            let mut r = vec![0.0_f32; block];
+            for _ in 0..40 {
+                let mut chs: [&mut [f32]; 2] = [&mut l, &mut r];
+                proc.process(sr, &mut chs, p);
+            }
+            p.vocal_space = 1.0;
+            for _ in 0..blocks {
+                let mut chs: [&mut [f32]; 2] = [&mut l, &mut r];
+                proc.process(sr, &mut chs, p);
+            }
+            proc.smoothed_space
+        };
+        // Same elapsed audio time: 2,304 samples = 48 ms.
+        let small = run(288, 8);
+        let large = run(768, 3);
+        assert!(
+            (small - large).abs() < 0.005,
+            "smoothing diverged across block sizes: small={small}, large={large}"
+        );
+        assert!(small > 0.70 && small < 0.90, "unexpected 48ms value: {small}");
     }
 }

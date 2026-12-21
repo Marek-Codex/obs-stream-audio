@@ -36,7 +36,16 @@ try {
         throw "Expected DLL not found at $SourceDll"
     }
 
-    $PluginDir = "C:\ProgramData\obs-studio\plugins\obs-stream-audio"
+    $PluginsRoot = "C:\ProgramData\obs-studio\plugins"
+    foreach ($old in @("obs-vocal-clarity", "obs-music-bed")) {
+        $oldDir = Join-Path $PluginsRoot $old
+        if (Test-Path $oldDir) {
+            Write-Host "Migrating standalone $old -> obs-stream-audio (all scene filter IDs & settings preserved)..." -ForegroundColor Yellow
+            Remove-Item -Path $oldDir -Recurse -Force
+        }
+    }
+
+    $PluginDir = Join-Path $PluginsRoot "obs-stream-audio"
     $DataDir = Join-Path $PluginDir "data"
     $DestDll = Join-Path $PluginDir "obs-stream-audio.dll"
     $DestManifest = Join-Path $DataDir "manifest.json"
@@ -45,7 +54,7 @@ try {
     Copy-Item -Path $SourceDll -Destination $DestDll -Force
     Copy-Item -Path $SourceManifest -Destination $DestManifest -Force
 
-    Write-Host "Installed Stream Audio Suite v1.0.0 to:" -ForegroundColor Green
+    Write-Host "Installed Stream Audio Suite v1.0.1 to:" -ForegroundColor Green
     Write-Host "  DLL:      $DestDll"
     Write-Host "  Manifest: $DestManifest"
     Write-Host "Restart OBS Studio. Your '+' Audio Filters menu will now show:" -ForegroundColor Yellow

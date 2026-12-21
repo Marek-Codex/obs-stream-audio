@@ -1115,4 +1115,35 @@ mod tests {
             "real-time factor too high: {elapsed:?}"
         );
     }
+
+    #[test]
+    #[ignore]
+    fn bench_realtime_factor_independent_stereo() {
+        let sr = 48_000;
+        let mut proc = VocalClarityProcessor::new(sr, 2);
+        let params = VocalClarityParams::default();
+        let mut l = sine_wave(sr, 220.0, 0.12, sr as usize, 0);
+        let mut r = sine_wave(sr, 330.0, 0.11, sr as usize, 0);
+
+        for (cl, cr) in l[..4_800].chunks_mut(480).zip(r[..4_800].chunks_mut(480)) {
+            let mut chs: [&mut [f32]; 2] = [cl, cr];
+            proc.process(sr, &mut chs, params);
+        }
+
+        let start = std::time::Instant::now();
+        for (cl, cr) in l.chunks_mut(480).zip(r.chunks_mut(480)) {
+            let mut chs: [&mut [f32]; 2] = [cl, cr];
+            proc.process(sr, &mut chs, params);
+        }
+        let elapsed = start.elapsed();
+        println!(
+            "Vocal Clarity 1.0s 48 kHz independent stereo (2x DFN3 Balanced): {:.3} ms ({:.3}% of 1 core)",
+            elapsed.as_secs_f64() * 1000.0,
+            elapsed.as_secs_f64() * 100.0
+        );
+        assert!(
+            elapsed.as_millis() < 40,
+            "independent stereo real-time factor too high: {elapsed:?}"
+        );
+    }
 }

@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 
 #define MyAppName "OBS Stream Audio Suite"
@@ -88,10 +88,30 @@ var
   ManualDll: String;
   UninstallKey: String;
   ObsDetected: Boolean;
+  HasStandaloneVc: Boolean;
+  HasStandaloneMb: Boolean;
 begin
   Result := WaitForObsClosed('installing', WizardSilent());
   if not Result then
     Exit;
+
+  HasStandaloneVc := DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity'));
+  HasStandaloneMb := DirExists(ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed'));
+  if (HasStandaloneVc or HasStandaloneMb) and (not WizardSilent()) then
+  begin
+    if MsgBox(
+      'Standalone OBS Vocal Clarity and/or Music Bed plugin(s) were detected.' + #13#10 + #13#10 +
+      'OBS Stream Audio Suite includes both filters with identical IDs, so all of your saved scene settings are preserved.' + #13#10 +
+      'The conflicting standalone folder(s) will be removed during installation to prevent duplicate filter registrations.' + #13#10 + #13#10 +
+      'Continue with migration?',
+      mbConfirmation,
+      MB_YESNO
+    ) = IDNO then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
 
   UninstallKey := 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A7C4F91B-3E2D-4C8A-9B61-5D1E8F2A7C03}_is1';
   ManualDll := ExpandConstant('{commonappdata}\obs-studio\plugins\{#MyPluginDirName}\obs-stream-audio.dll');
@@ -159,6 +179,22 @@ begin
   end;
 
   Result := True;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  VcDir: String;
+  MbDir: String;
+begin
+  if CurStep = ssInstall then
+  begin
+    VcDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-vocal-clarity');
+    MbDir := ExpandConstant('{commonappdata}\obs-studio\plugins\obs-music-bed');
+    if DirExists(VcDir) then
+      DelTree(VcDir, True, True, True);
+    if DirExists(MbDir) then
+      DelTree(MbDir, True, True, True);
+  end;
 end;
 
 function InitializeUninstall(): Boolean;

@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to **OBS Stream Audio Suite** are documented in this file.
+
+## [1.0.1] — 2026-12-21
+
+### Fixed
+- **Buffer-size-invariant `Vocal Space` smoothing:** Switched `Music Bed` smoothing from fixed per-block `* 0.35` to elapsed-audio-time smoothing (`tau = 30 ms`) so slider response stays consistent across 128–2,048 sample buffers.
+- **Silence-gated mono-on-stereo fast-path recovery:** In `Vocal Clarity`, after a transient L/R difference triggers dual-channel DeepFilterNet3, the bank now automatically returns to single-channel processing after `>= 1.0 s` of sustained identical silence (zero mid-speech discontinuity).
+- **Standalone plugin migration:** Both `install.ps1` and the Inno Setup installer now detect and cleanly remove conflicting standalone `obs-vocal-clarity` / `obs-music-bed` folders while preserving all saved OBS scene filter settings.
+- Added regression unit tests for buffer-invariant smoothing, silence-gated stereo recovery, and an `#[ignore]` independent-stereo (`2× DFN3`) benchmark.
+
+## [1.0.0] — 2026-12-20
+
+### Added
+- Initial public release of **OBS Stream Audio Suite** (`Vocal Clarity`, `Voice Chat`, `Media & Alerts`, `Game Audio`, `Music Bed`).

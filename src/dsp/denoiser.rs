@@ -232,6 +232,7 @@ pub struct DenoiserBank {
     fade_len: u32,
     was_active: bool,
     true_stereo_seen: bool,
+    identical_silent_frames: usize,
     last_snr_db: f32,
     scratch: Vec<f32>,
 }
@@ -256,6 +257,7 @@ impl DenoiserBank {
             fade_len: Self::calc_fade_len(sr).max(1),
             was_active: false,
             true_stereo_seen: false,
+            identical_silent_frames: 0,
             last_snr_db: 20.0,
             scratch: Vec::new(),
         }
@@ -280,6 +282,7 @@ impl DenoiserBank {
         self.fade_pos = 0;
         self.was_active = false;
         self.true_stereo_seen = false;
+        self.identical_silent_frames = 0;
         self.last_snr_db = 20.0;
     }
 
@@ -298,6 +301,16 @@ impl DenoiserBank {
             .iter()
             .zip(channels[1].iter())
             .all(|(&l, &r)| (l - r).abs() <= 1.0e-6)
+    }
+
+    #[inline]
+    fn is_silent_slice(samples: &[f32]) -> bool {
+        samples.iter().all(|&s| s.abs() < 1.0e-4)
+    }
+
+    #[cfg(test)]
+    pub fn is_true_stereo_active(&self) -> bool {
+        self.true_stereo_seen
     }
 
     #[inline]
@@ -380,11 +393,25 @@ impl DenoiserBank {
         let sr = self.sample_rate;
 
         // Mono-on-stereo fast path: keeps only 1 DeepFilterNet3 instance & cuts CPU in half.
+        // Recovers automatically ONLY after >= 1.0 s of sustained identical silence so there is
+        // zero audible discontinuity when switching back from dual-channel processing.
+        if channels.len() == 2 && self.true_stereo_seen {
+            if Self::is_identical_stereo(channels) && Self::is_silent_slice(channels[0]) {
+                self.identical_silent_frames = self.identical_silent_frames.saturating_add(frames);
+                if self.identical_silent_frames >= self.sample_rate as usize {
+                    self.true_stereo_seen = false;
+                    self.identical_silent_frames = 0;
+                }
+            } else {
+                self.identical_silent_frames = 0;
+            }
+        }
         let use_mono_fast_path = if channels.len() == 2 && !self.true_stereo_seen {
             if Self::is_identical_stereo(channels) {
                 true
             } else {
                 self.true_stereo_seen = true;
+                self.identical_silent_frames = 0;
                 if let Some(ch1) = self.channels.get_mut(1).and_then(Option::as_mut) {
                     ch1.reset(process_mode);
                 }
@@ -506,5 +533,33 @@ mod tests {
             bank.channels[1].is_some(),
             "true stereo should lazily allocate ch1"
         );
+    }
+
+    #[test]
+    fn true_stereo_recovers_only_after_one_second_of_identical_silence() {
+        let mut bank = DenoiserBank::new(48_000, 2);
+        let mut l = vec![0.1_f32; 960];
+        let mut r = vec![-0.1_f32; 960];
+        let mut chs: [&mut [f32]; 2] = [&mut l, &mut r];
+        bank.process(&mut chs, NoiseSuppressionMode::Balanced);
+        assert!(bank.is_true_stereo_active());
+
+        // Non-silent identical audio must NOT drop out of true-stereo mode mid-speech.
+        for _ in 0..60 {
+            let mut sl = vec![0.05_f32; 960];
+            let mut sr = sl.clone();
+            let mut pair: [&mut [f32]; 2] = [&mut sl, &mut sr];
+            bank.process(&mut pair, NoiseSuppressionMode::Balanced);
+        }
+        assert!(bank.is_true_stereo_active());
+
+        // >= 1.0 s of identical silence (50 * 960 = 48,000 samples) recovers fast path cleanly.
+        for _ in 0..50 {
+            let mut zl = vec![0.0_f32; 960];
+            let mut zr = vec![0.0_f32; 960];
+            let mut pair: [&mut [f32]; 2] = [&mut zl, &mut zr];
+            bank.process(&mut pair, NoiseSuppressionMode::Balanced);
+        }
+        assert!(!bank.is_true_stereo_active());
     }
 }

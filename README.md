@@ -44,8 +44,8 @@ Everything defaults to a clean loudness ladder so nothing unexpectedly drowns ou
 
 ### 1. `Vocal Clarity` (Mic)
 Controls: `Clarity %`, `Voice Tone` (`Natural`, `Broadcast`, `Crisp`, `Smooth`), `Noise Suppression` (`Off`, `Light`, `Balanced`, `Strong`), `Auto-Level`, `Output Gain dB`, `Max Level dB`
-- Broadcast-order chain: **HPF first → continuous DeepFilterNet3 → static Voice Tone EQ → K-weighted LUFS auto-leveler → smooth `15 ms` RMS compressor → `3 ms` lookahead limiter**.
-- Keeps DeepFilterNet3 running continuously with no hard stage-switching artifacts on excited/loud speech, and lazily allocates stereo/resampler buffers only if needed (mono mics on stereo buses use half the RAM).
+- **Broadcast-order chain:** HPF first → continuous DeepFilterNet3 → static Voice Tone EQ → K-weighted LUFS auto-leveler → smooth `15 ms` RMS compressor → `3 ms` lookahead limiter.
+- Keeps DeepFilterNet3 running continuously to reduce stage-switching artifacts on excited/loud speech, and lazily allocates stereo/resampler buffers only if needed (mono mics on stereo buses use half the RAM; true-stereo mode automatically recovers after 1 s of identical silence).
 
 ### 2. `Voice Chat` (Discord / Party Chat)
 Controls: `Target Level dB`, `Voice Cleanup %`, `Chat Tone` (`Balanced`, `Smooth`, `Clear`), `Auto-Level Speakers`
@@ -71,14 +71,14 @@ Controls: `Target Level dB`, `Vocal Space %`, `Music Style` (`Natural`, `Warm`, 
 ## Installation
 
 ### Option A: Windows Installer (Recommended)
-1. Download **`obs-stream-audio-1.0.0-windows-x64-installer.exe`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
+1. Download **`obs-stream-audio-1.0.1-windows-x64-installer.exe`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
 2. Close OBS Studio and run the installer.
    - Checks if OBS is still running before touching files.
-   - Detects existing/manual installs for clean repairs or upgrades.
+   - Detects existing standalone `obs-vocal-clarity` / `obs-music-bed` installs and safely migrates them (all saved scene filter IDs & settings stay intact).
    - Registers cleanly in Windows **Installed Apps** for easy uninstall (keeping OBS's plugin folder clean with only the DLL and manifest).
 
 ### Option B: Portable ZIP
-1. Download **`obs-stream-audio-1.0.0-windows-x64.zip`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
+1. Download **`obs-stream-audio-1.0.1-windows-x64.zip`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
 2. Close OBS Studio.
 3. Extract and copy the `obs-stream-audio` folder into `C:\ProgramData\obs-studio\plugins\`.
 4. Reopen OBS Studio — all 5 filters appear individually in any audio source's **Filters → `+`** menu.
@@ -95,7 +95,7 @@ Measured on `1.0 s` of `48 kHz` stereo audio in release mode (standalone statica
 | `Media & Alerts` | `1.81 ms` | **`0.181%`** | `3 ms` |
 | `Voice Chat` | `2.13 ms` | **`0.212%`** | `3 ms` |
 | `Music Bed` | `2.23 ms` | **`0.223%`** | `3 ms` |
-| `Vocal Clarity` *(DFN3 Balanced)* | `11.60 ms` | **`1.160%`** | `43 ms` (`3 ms` when Off) |
+| `Vocal Clarity` *(DFN3 Balanced, dual-mono)* | `11.60 ms` | **`1.160%`** | `43 ms` (`3 ms` when Off) |
 
 ---
 

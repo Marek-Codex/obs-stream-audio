@@ -1,4 +1,4 @@
-//! Native OBS Studio 33.x Stream Audio Suite plugin v1.0.0.
+//! Native OBS Studio 33.x Stream Audio Suite plugin v1.0.1.
 //! Registers five individual audio filters directly in OBS's `+` menu:
 //! - `Vocal Clarity` (`obs_vocal_clarity_filter`, default `-5.0 dB`)
 //! - `Voice Chat` (`obs_voice_chat_filter`, default `-10.0 dB`)
@@ -59,7 +59,7 @@ pub unsafe extern "C" fn obs_module_load() -> bool {
 
     api.log_str(
         LOG_INFO,
-        "[obs-stream-audio] Loaded Stream Audio Suite v1.0.0 (Vocal Clarity, Voice Chat, Media & Alerts, Game Audio, Music Bed)",
+        "[obs-stream-audio] Loaded Stream Audio Suite v1.0.1 (Vocal Clarity, Voice Chat, Media & Alerts, Game Audio, Music Bed)",
     );
     true
 }
