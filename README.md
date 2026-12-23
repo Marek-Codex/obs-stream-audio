@@ -80,8 +80,11 @@ Controls: `Target Level dB`, `Vocal Space %`, `Music Style` (`Natural`, `Warm`, 
 ### Option B: Portable ZIP
 1. Download **`obs-stream-audio-1.0.3-windows-x64.zip`** from [Releases](https://github.com/Marek-Codex/obs-stream-audio/releases).
 2. Close OBS Studio.
-3. Extract and copy the `obs-stream-audio` folder into `C:\ProgramData\obs-studio\plugins\`.
-4. Reopen OBS Studio — all 5 filters appear individually in any audio source's **Filters → `+`** menu.
+3. Extract and copy the `obs-stream-audio` folder (`obs-stream-audio.dll` + `data\`) into:
+   - **Standard Windows OBS:** `C:\ProgramData\obs-studio\plugins\`
+   - **Portable OBS (`portable_mode` / `--portable`):** `<OBS root>\plugins\` *(portable OBS ignores `ProgramData`)*
+4. If upgrading via ZIP from an older release, delete any legacy `obs-stream-audio\bin\64bit\` folder after extracting.
+5. Reopen OBS Studio — all 5 filters appear individually in any audio source's **Filters → `+`** menu.
 
 ---
 

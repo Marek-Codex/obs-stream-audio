@@ -2,16 +2,28 @@ OBS Stream Audio Suite - Portable ZIP Install Guide (Windows x64 / OBS Studio 33
 Built by Plexus Forge (MarekCodex) | MIT License (see LICENSE)
 =====================================================================================
 
-Manual Install (3 steps)
-------------------------
+Manual Install (Standard Windows OBS)
+-------------------------------------
 1. Close OBS Studio completely.
 2. Copy the "obs-stream-audio" folder from this ZIP into:
      C:\ProgramData\obs-studio\plugins\
-3. Reopen OBS Studio.
+3. If upgrading from an older release, delete any legacy
+   obs-stream-audio\bin\64bit\ folder after copying.
+4. Reopen OBS Studio.
 
 Final layout should look like:
   C:\ProgramData\obs-studio\plugins\obs-stream-audio\obs-stream-audio.dll
   C:\ProgramData\obs-studio\plugins\obs-stream-audio\data\manifest.json
+
+Portable OBS Install (portable_mode / --portable)
+-------------------------------------------------
+Portable OBS ignores C:\ProgramData\obs-studio\plugins\.
+Copy the "obs-stream-audio" folder into:
+  <OBS root>\plugins\
+
+Final portable layout:
+  <OBS root>\plugins\obs-stream-audio\obs-stream-audio.dll
+  <OBS root>\plugins\obs-stream-audio\data\manifest.json
 
 Open any audio source's Filters -> '+' menu. You will see:
   - Vocal Clarity   (default -5.0 dB ceiling)
